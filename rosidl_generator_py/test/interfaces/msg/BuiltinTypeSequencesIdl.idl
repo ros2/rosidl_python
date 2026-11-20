@@ -1,4 +1,4 @@
-module rosidl_generator_py {
+module rosidl_generator_py_test_msgs {
     module msg {
         struct BuiltinTypeSequencesIdl {
             // Unbounded sequences

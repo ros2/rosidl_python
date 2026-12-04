@@ -29,27 +29,27 @@ the PyCapsules on the message metaclass. ``PYFUNCTYPE`` is required rather than
 
 import array
 import ctypes
-import importlib
 import os
 from typing import Any, List, Optional
 
 import numpy
 import pytest
 
-from rosidl_generator_py.msg import Arrays
-from rosidl_generator_py.msg import BasicTypes
-from rosidl_generator_py.msg import BoundedPlainSequences
-from rosidl_generator_py.msg import BoundedSequences
-from rosidl_generator_py.msg import BuiltinTypeSequencesIdl
-from rosidl_generator_py.msg import Constants
-from rosidl_generator_py.msg import Defaults
-from rosidl_generator_py.msg import Empty
-from rosidl_generator_py.msg import MultiNested
-from rosidl_generator_py.msg import Nested
-from rosidl_generator_py.msg import StringArrays
-from rosidl_generator_py.msg import Strings
-from rosidl_generator_py.msg import UnboundedSequences
-from rosidl_generator_py.msg import WStrings
+import rosidl_generator_py_test_msgs
+from rosidl_generator_py_test_msgs.msg import Arrays
+from rosidl_generator_py_test_msgs.msg import BasicTypes
+from rosidl_generator_py_test_msgs.msg import BoundedPlainSequences
+from rosidl_generator_py_test_msgs.msg import BoundedSequences
+from rosidl_generator_py_test_msgs.msg import BuiltinTypeSequencesIdl
+from rosidl_generator_py_test_msgs.msg import Constants
+from rosidl_generator_py_test_msgs.msg import Defaults
+from rosidl_generator_py_test_msgs.msg import Empty
+from rosidl_generator_py_test_msgs.msg import MultiNested
+from rosidl_generator_py_test_msgs.msg import Nested
+from rosidl_generator_py_test_msgs.msg import StringArrays
+from rosidl_generator_py_test_msgs.msg import Strings
+from rosidl_generator_py_test_msgs.msg import UnboundedSequences
+from rosidl_generator_py_test_msgs.msg import WStrings
 
 from rosidl_parser.definition import AbstractSequence
 from rosidl_parser.definition import AbstractString
@@ -58,8 +58,6 @@ from rosidl_parser.definition import Array
 from rosidl_parser.definition import BasicType
 from rosidl_parser.definition import BoundedSequence
 from rosidl_parser.definition import NamespacedType
-
-from rpyutils import add_dll_directories_from_env
 
 MESSAGE_TYPES = [
     Arrays,
@@ -110,32 +108,21 @@ _PyCapsule_GetPointer.restype = ctypes.c_void_p
 _PyCapsule_GetPointer.argtypes = [ctypes.py_object, ctypes.c_char_p]
 
 
-def _capsule(message_type: type, function: str) -> Any:
-    """
-    Look up one of the conversion capsules of a message type.
+# With multi-config generators the typesupport library ends up in a per-config
+# subdirectory of the generated package, so add it to the package search path.
+_typesupport_dir = os.getenv('ROSIDL_GENERATOR_PY_TYPESUPPORT_DIR', '').strip(os.pathsep)
+if _typesupport_dir and _typesupport_dir not in rosidl_generator_py_test_msgs.__path__:
+    rosidl_generator_py_test_msgs.__path__.append(_typesupport_dir)
 
-    ``__import_type_support__()`` cannot be used here. It runs
-    ``from rosidl_generator_py import import_type_support``, but the test interfaces
-    of this package are generated into a Python package that is *also* called
-    ``rosidl_generator_py`` and shadows the generator package on ``sys.path``. The
-    generated helper swallows the resulting ImportError and leaves the capsules
-    unset, so the typesupport extension module is imported directly instead, the
-    same way ``rosidl_generator_py.import_type_support`` would.
-    """
-    package, *middle, module = message_type.__module__.split('.')
-    typesupport_dir = os.getenv(
-        'ROSIDL_GENERATOR_PY_TYPESUPPORT_DIR', '').strip(os.pathsep)
-    if typesupport_dir:
-        package_path = importlib.import_module(package).__path__
-        if typesupport_dir not in package_path:
-            package_path.append(typesupport_dir)
-    suffix = '__'.join(middle + [module[1:]])
-    # Python 3.8+ on Windows does not use PATH to find the DLLs the extension
-    # module depends on, so add them explicitly the way import_type_support does.
-    with add_dll_directories_from_env('PATH'):
-        typesupport = importlib.import_module(
-            '.{}_s__rosidl_typesupport_c'.format(package), package=package)
-    return getattr(typesupport, '{}_msg__{}'.format(function, suffix))
+
+def _capsule(message_type: type, function: str) -> Any:
+    """Look up one of the conversion capsules of a message type."""
+    if getattr(message_type, '_TYPE_SUPPORT') is None:
+        type(message_type).__import_type_support__()  # type: ignore[attr-defined]
+    capsule = getattr(message_type, '_' + function.upper())
+    assert capsule is not None, \
+        'the typesupport of {} could not be imported'.format(message_type.__name__)
+    return capsule
 
 
 def _round_trip(message: Any) -> Any:

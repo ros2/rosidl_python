@@ -19,17 +19,17 @@ import sys
 import numpy
 import pytest
 
-from rosidl_generator_py.msg import Arrays
-from rosidl_generator_py.msg import BasicTypes
-from rosidl_generator_py.msg import BoundedSequences
-from rosidl_generator_py.msg import BuiltinTypeSequencesIdl
-from rosidl_generator_py.msg import Constants
-from rosidl_generator_py.msg import Defaults
-from rosidl_generator_py.msg import Nested
-from rosidl_generator_py.msg import StringArrays
-from rosidl_generator_py.msg import Strings
-from rosidl_generator_py.msg import UnboundedSequences
-from rosidl_generator_py.msg import WStrings
+from rosidl_generator_py_test_msgs.msg import Arrays
+from rosidl_generator_py_test_msgs.msg import BasicTypes
+from rosidl_generator_py_test_msgs.msg import BoundedSequences
+from rosidl_generator_py_test_msgs.msg import BuiltinTypeSequencesIdl
+from rosidl_generator_py_test_msgs.msg import Constants
+from rosidl_generator_py_test_msgs.msg import Defaults
+from rosidl_generator_py_test_msgs.msg import Nested
+from rosidl_generator_py_test_msgs.msg import StringArrays
+from rosidl_generator_py_test_msgs.msg import Strings
+from rosidl_generator_py_test_msgs.msg import UnboundedSequences
+from rosidl_generator_py_test_msgs.msg import WStrings
 
 from rosidl_parser.definition import Array
 from rosidl_parser.definition import BoundedSequence
@@ -946,7 +946,7 @@ def test_slot_attributes() -> None:
     assert hasattr(msg, '__slots__')
     nested_slot_types_dict = getattr(msg, 'get_fields_and_field_types')()
     expected_nested_slot_types_dict = {
-        'basic_types_value': 'rosidl_generator_py/BasicTypes',
+        'basic_types_value': 'rosidl_generator_py_test_msgs/BasicTypes',
     }
     assert len(nested_slot_types_dict) == len(expected_nested_slot_types_dict)
 
@@ -996,7 +996,7 @@ def test_slot_types() -> None:
     assert hasattr(msg, '__slots__')
     nested_slot_types = Nested.SLOT_TYPES
     assert isinstance(nested_slot_types[0], NamespacedType)
-    assert nested_slot_types[0].namespaces == ['rosidl_generator_py', 'msg']
+    assert nested_slot_types[0].namespaces == ['rosidl_generator_py_test_msgs', 'msg']
     assert nested_slot_types[0].name == 'BasicTypes'
 
 

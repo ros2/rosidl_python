@@ -12,7 +12,7 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-from rosidl_generator_py.msg import Property
+from rosidl_generator_py_test_msgs.msg import Property
 
 
 def test_msg_property() -> None:

@@ -18,7 +18,17 @@ if(BUILD_TESTING)
   find_package(rosidl_cmake REQUIRED)
 
   find_package(ament_lint_auto REQUIRED)
+  list(APPEND AMENT_LINT_AUTO_EXCLUDE
+    ament_cmake_flake8
+    ament_cmake_mypy
+  )
   ament_lint_auto_find_test_dependencies()
+
+  find_package(ament_cmake_flake8 REQUIRED)
+  ament_flake8(. bin/rosidl_generator_py)
+
+  find_package(ament_cmake_mypy REQUIRED)
+  ament_mypy(. bin/rosidl_generator_py)
 
   find_package(test_interface_files REQUIRED)
 
@@ -40,19 +50,7 @@ if(BUILD_TESTING)
   if(_typesupport_impls STREQUAL "")
     message(WARNING "No valid typesupport found for Python generator, skipping tests.")
   else()
-    # Use a custom suffix for the target name here to detect regressions of this:
-    #   https://github.com/ros2/rosidl_python/issues/11
-    # The alternative style (just using ${PROJECT_NAME}) is used by most interface packages.
-    rosidl_generate_interfaces(${PROJECT_NAME}_custom
-      ${test_interface_files_MSG_FILES}
-      # Cases not covered by test_interface_files
-      msg/BuiltinNamesIdl.idl
-      msg/BuiltinTypeSequencesIdl.idl
-      msg/StringArrays.msg
-      msg/Property.msg
-      ADD_LINTER_TESTS
-      SKIP_INSTALL
-    )
+    add_subdirectory(test/interfaces)
 
     set(_append_library_dirs "")
     if(WIN32)
@@ -60,27 +58,27 @@ if(BUILD_TESTING)
       # directory, not in a per-config subdirectory.
       get_property(_is_multi_config GLOBAL PROPERTY GENERATOR_IS_MULTI_CONFIG)
       if(_is_multi_config)
-        set(_append_library_dirs "${CMAKE_CURRENT_BINARY_DIR}/$<CONFIG>")
+        set(_append_library_dirs "${CMAKE_CURRENT_BINARY_DIR}/test/interfaces/$<CONFIG>")
       else()
-        set(_append_library_dirs "${CMAKE_CURRENT_BINARY_DIR}")
+        set(_append_library_dirs "${CMAKE_CURRENT_BINARY_DIR}/test/interfaces")
       endif()
     endif()
 
-    set(pythonpath "${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_py;${CMAKE_CURRENT_SOURCE_DIR}")
+    set(pythonpath "${CMAKE_CURRENT_BINARY_DIR}/test/interfaces/rosidl_generator_py;${CMAKE_CURRENT_SOURCE_DIR}")
     if(NOT WIN32)
       string(REPLACE ";" ":" pythonpath "${pythonpath}")
     endif()
     ament_add_pytest_test(test_interfaces_py "test/test_interfaces.py"
       APPEND_ENV "PYTHONPATH=${pythonpath}"
       APPEND_LIBRARY_DIRS "${_append_library_dirs}"
-      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_py"
+      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test/interfaces/rosidl_generator_py"
     )
 
     ament_add_pytest_test(test_convert_round_trip_py "test/test_convert_round_trip.py"
-      ENV "ROSIDL_GENERATOR_PY_TYPESUPPORT_DIR=$<TARGET_FILE_DIR:${PROJECT_NAME}_s__rosidl_typesupport_c>"
+      ENV "ROSIDL_GENERATOR_PY_TYPESUPPORT_DIR=$<TARGET_FILE_DIR:rosidl_generator_py_test_msgs_s__rosidl_typesupport_c>"
       APPEND_ENV "PYTHONPATH=${pythonpath}"
       APPEND_LIBRARY_DIRS "${_append_library_dirs}"
-      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_py"
+      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test/interfaces/rosidl_generator_py"
     )
 
     ament_add_pytest_test(test_cli_extension test/test_cli_extension.py)
@@ -88,7 +86,7 @@ if(BUILD_TESTING)
     ament_add_pytest_test(test_property_py test/test_property.py
       APPEND_ENV "PYTHONPATH=${pythonpath}"
       APPEND_LIBRARY_DIRS "${_append_library_dirs}"
-      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/rosidl_generator_py"
+      WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}/test/interfaces/rosidl_generator_py"
     )
   endif()
 endif()

@@ -1,0 +1,10 @@
+module rosidl_generator_py_test_msgs {
+  module msg {
+    struct WChars {
+      wchar wchar_value;
+      wchar wchar_array[3];
+      sequence<wchar> wchar_sequence;
+      sequence<wchar, 3> wchar_bounded_sequence;
+    };
+  };
+};

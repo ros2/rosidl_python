@@ -1,4 +1,4 @@
-module rosidl_generator_py {
+module rosidl_generator_py_test_msgs {
   module msg {
     // Members named like the Python builtins that the generated __init__ calls
     // to build default values. Each one is also an __init__ parameter.

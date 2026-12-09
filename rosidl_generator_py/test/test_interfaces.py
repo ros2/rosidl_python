@@ -19,18 +19,18 @@ import sys
 import numpy
 import pytest
 
-from rosidl_generator_py.msg import Arrays
-from rosidl_generator_py.msg import BasicTypes
-from rosidl_generator_py.msg import BoundedSequences
-from rosidl_generator_py.msg import BuiltinNamesIdl
-from rosidl_generator_py.msg import BuiltinTypeSequencesIdl
-from rosidl_generator_py.msg import Constants
-from rosidl_generator_py.msg import Defaults
-from rosidl_generator_py.msg import Nested
-from rosidl_generator_py.msg import StringArrays
-from rosidl_generator_py.msg import Strings
-from rosidl_generator_py.msg import UnboundedSequences
-from rosidl_generator_py.msg import WStrings
+from rosidl_generator_py_test_msgs.msg import Arrays
+from rosidl_generator_py_test_msgs.msg import BasicTypes
+from rosidl_generator_py_test_msgs.msg import BoundedSequences
+from rosidl_generator_py_test_msgs.msg import BuiltinNamesIdl
+from rosidl_generator_py_test_msgs.msg import BuiltinTypeSequencesIdl
+from rosidl_generator_py_test_msgs.msg import Constants
+from rosidl_generator_py_test_msgs.msg import Defaults
+from rosidl_generator_py_test_msgs.msg import Nested
+from rosidl_generator_py_test_msgs.msg import StringArrays
+from rosidl_generator_py_test_msgs.msg import Strings
+from rosidl_generator_py_test_msgs.msg import UnboundedSequences
+from rosidl_generator_py_test_msgs.msg import WStrings
 
 from rosidl_parser.definition import Array
 from rosidl_parser.definition import BoundedSequence
@@ -916,13 +916,38 @@ def test_unbounded_sequences() -> None:
     assert msg.bool_values == [True, False, True, False]
 
 
+def test_unbounded_uint8_sequence_from_bytes() -> None:
+    # Assigning a bytes-like object to an unbounded uint8[] field takes a
+    # dedicated path that skips the per-element field checks, because a
+    # bytes-like object cannot violate them.  The result must be identical to
+    # assigning the equivalent list.  See ros2/rosidl_python#156.
+    for check_fields in (True, False):
+        msg = UnboundedSequences(check_fields=check_fields)
+
+        msg.uint8_values = b'\x00\x01\xff'
+        assert isinstance(msg.uint8_values, array.array)
+        assert msg.uint8_values.typecode == 'B'
+        assert array.array('B', [0, 1, 255]) == msg.uint8_values
+
+        msg.uint8_values = bytearray(b'\x2a')
+        assert isinstance(msg.uint8_values, array.array)
+        assert array.array('B', [42]) == msg.uint8_values
+
+        msg.uint8_values = b''
+        assert array.array('B', []) == msg.uint8_values
+
+        # the bytes path must not be taken for other integer sequence types
+        msg.int8_values = [0, -128, 127]
+        assert array.array('b', [0, -128, 127]) == msg.int8_values
+
+
 def test_slot_attributes() -> None:
     msg = Nested(check_fields=True)
     assert hasattr(msg, 'get_fields_and_field_types')
     assert hasattr(msg, '__slots__')
     nested_slot_types_dict = getattr(msg, 'get_fields_and_field_types')()
     expected_nested_slot_types_dict = {
-        'basic_types_value': 'rosidl_generator_py/BasicTypes',
+        'basic_types_value': 'rosidl_generator_py_test_msgs/BasicTypes',
     }
     assert len(nested_slot_types_dict) == len(expected_nested_slot_types_dict)
 
@@ -972,7 +997,7 @@ def test_slot_types() -> None:
     assert hasattr(msg, '__slots__')
     nested_slot_types = Nested.SLOT_TYPES
     assert isinstance(nested_slot_types[0], NamespacedType)
-    assert nested_slot_types[0].namespaces == ['rosidl_generator_py', 'msg']
+    assert nested_slot_types[0].namespaces == ['rosidl_generator_py_test_msgs', 'msg']
     assert nested_slot_types[0].name == 'BasicTypes'
 
 

@@ -38,7 +38,7 @@ type_annotations_import_statements.add(TYPE_ALIAS_IMPORT)
 }@
 
 
-class Metaclass_@(service.namespaced_type.name)(rosidl_pycommon.interface_base_classes.ServiceTypeSupportMeta):
+class Metaclass_@(service.namespaced_type.name)(rosidl_generator_py.interface_base_classes.ServiceTypeSupportMeta):
     """Metaclass of service '@(service.namespaced_type.name)'."""
 
     _TYPE_SUPPORT: typing.ClassVar[typing.Optional[PyCapsule]] = None
@@ -68,7 +68,7 @@ class Metaclass_@(service.namespaced_type.name)(rosidl_pycommon.interface_base_c
                 @(module_name).Metaclass_@(service.event_message.structure.namespaced_type.name).__import_type_support__()
 
 
-class @(service.namespaced_type.name)(rosidl_pycommon.interface_base_classes.BaseService[
+class @(service.namespaced_type.name)(rosidl_generator_py.interface_base_classes.BaseService[
     @(service.request_message.structure.namespaced_type.name),
     @(service.response_message.structure.namespaced_type.name)
 ], metaclass=Metaclass_@(service.namespaced_type.name)):

@@ -42,7 +42,7 @@ TEMPLATE(
 }@
 
 
-class Metaclass_@(action.namespaced_type.name)(rosidl_pycommon.interface_base_classes.ActionTypeSupportMeta):
+class Metaclass_@(action.namespaced_type.name)(rosidl_generator_py.interface_base_classes.ActionTypeSupportMeta):
     """Metaclass of action '@(action.namespaced_type.name)'."""
 
     _TYPE_SUPPORT: typing.ClassVar[typing.Optional[PyCapsule]] = None
@@ -79,7 +79,7 @@ class Metaclass_@(action.namespaced_type.name)(rosidl_pycommon.interface_base_cl
                 @(module_name).Metaclass_@(action.feedback_message.structure.namespaced_type.name).__import_type_support__()
 
 
-class _@(action.namespaced_type.name)_Impl(rosidl_pycommon.interface_base_classes.BaseImpl[
+class _@(action.namespaced_type.name)_Impl(rosidl_generator_py.interface_base_classes.BaseImpl[
         @(action.send_goal_service.namespaced_type.name),
         @(action.get_result_service.namespaced_type.name),
         @(action.feedback_message.structure.namespaced_type.name)
@@ -100,7 +100,7 @@ class _@(action.namespaced_type.name)_Impl(rosidl_pycommon.interface_base_classe
     GoalStatusMessage: TypeAlias = GoalStatusArray
 
 
-class @(action.namespaced_type.name)(rosidl_pycommon.interface_base_classes.BaseAction[
+class @(action.namespaced_type.name)(rosidl_generator_py.interface_base_classes.BaseAction[
     @(action.goal.structure.namespaced_type.name),
     @(action.result.structure.namespaced_type.name),
     @(action.feedback.structure.namespaced_type.name),

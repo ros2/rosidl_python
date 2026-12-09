@@ -17,7 +17,7 @@ import collections.abc
 import os
 import typing
 
-import rosidl_pycommon.interface_base_classes
+import rosidl_generator_py.interface_base_classes
 
 if typing.TYPE_CHECKING:
     from ctypes import Structure

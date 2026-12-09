@@ -21,7 +21,7 @@ from rosidl_cli.command.generate.extensions import GenerateCommandExtension
 from rosidl_cli.command.helpers import legacy_generator_arguments_file
 from rosidl_cli.command.translate.api import translate
 
-from rosidl_generator_py import generate_py
+from rosidl_generator_py.generate_py_impl import generate_py
 
 
 class GeneratePython(GenerateCommandExtension):

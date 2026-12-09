@@ -399,6 +399,18 @@ nested_type = '__'.join(type_.namespaced_name())
         }
         @primitive_msg_type_to_c(member.type.value_type) tmp = PyBytes_AS_STRING(encoded_item)[0];
         Py_DECREF(encoded_item);
+@[    elif isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'wchar']@
+        assert(PyUnicode_Check(item));
+        Py_UCS4 character = PyUnicode_ReadChar(item, 0);
+        if (character > UINT16_MAX) {
+          if (!PyErr_Occurred()) {
+            PyErr_SetString(PyExc_ValueError, "wchar in '@(member.name)' does not fit in 16 bits");
+          }
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        @primitive_msg_type_to_c(member.type.value_type) tmp = (@(primitive_msg_type_to_c(member.type.value_type)))character;
 @[    elif isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'octet']@
         assert(PyBytes_Check(item));
         @primitive_msg_type_to_c(member.type.value_type) tmp = PyBytes_AS_STRING(item)[0];
@@ -488,6 +500,17 @@ nested_type = '__'.join(type_.namespaced_name())
     }
     ros_message->@(member.name) = PyBytes_AS_STRING(encoded_field)[0];
     Py_DECREF(encoded_field);
+@[  elif isinstance(member.type, BasicType) and member.type.typename == 'wchar']@
+    assert(PyUnicode_Check(field));
+    Py_UCS4 character = PyUnicode_ReadChar(field, 0);
+    if (character > UINT16_MAX) {
+      if (!PyErr_Occurred()) {
+        PyErr_SetString(PyExc_ValueError, "wchar in '@(member.name)' does not fit in 16 bits");
+      }
+      Py_DECREF(field);
+      return false;
+    }
+    ros_message->@(member.name) = (@(primitive_msg_type_to_c(member.type)))character;
 @[  elif isinstance(member.type, BasicType) and member.type.typename == 'octet']@
     assert(PyBytes_Check(field));
     ros_message->@(member.name) = PyBytes_AS_STRING(field)[0];
@@ -770,7 +793,7 @@ nested_type = '__'.join(type_.namespaced_name())
       return NULL;
     }
     for (size_t i = 0; i < size; ++i) {
-@[    if isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'char']@
+@[    if isinstance(member.type.value_type, BasicType) and member.type.value_type.typename in ('char', 'wchar')]@
       int rc = PyList_SetItem(field, i, Py_BuildValue("C", src[i]));
       (void)rc;
       assert(rc == 0);
@@ -831,7 +854,7 @@ nested_type = '__'.join(type_.namespaced_name())
 @[    end if]@
     }
     assert(PySequence_Check(field));
-@[  elif isinstance(member.type, BasicType) and member.type.typename == 'char']@
+@[  elif isinstance(member.type, BasicType) and member.type.typename in ('char', 'wchar')]@
     field = Py_BuildValue("C", ros_message->@(member.name));
     if (!field) {
       return NULL;

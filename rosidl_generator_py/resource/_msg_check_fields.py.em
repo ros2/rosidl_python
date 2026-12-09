@@ -79,6 +79,9 @@ bound = 2**nbits
 @[      elif isinstance(type_, BasicType) and type_.typename == 'char']@
                      all(ord(val) >= 0 and ord(val) < 256 for val in value)), \
 @{assert_msg_suffixes.append('and each char in [0, 255]')}@
+@[      elif isinstance(type_, BasicType) and type_.typename == 'wchar']@
+                     all(len(val) == 1 and ord(val) < 65536 for val in value)), \
+@{assert_msg_suffixes.append('and each wchar a single character in [0, 65535]')}@
 @[      elif isinstance(type_, BasicType) and type_.typename in FLOATING_POINT_TYPES]@
 @[        if type_.typename == "float"]@
 @{
@@ -116,6 +119,11 @@ bound = 1.7976931348623157e+308
                      len(value) == 1 and ord(value) >= -128 and ord(value) < 128), \
                     "The '@(member.name)' field must be of type 'str' or 'collections.UserString' " \
                     'with length 1 and the character ord() in [-128, 127]'
+@[  elif isinstance(type_, BasicType) and type_.typename == 'wchar']@
+                    (isinstance(value, str) and
+                     len(value) == 1 and ord(value) < 65536), \
+                    "The '@(member.name)' field must be of type 'str' " \
+                    'with length 1 and the character ord() in [0, 65535]'
 @[  elif isinstance(type_, AbstractGenericString)]@
                     isinstance(value, str), \
                     "The '@(member.name)' field must be of type '@(get_python_type(type_))'"

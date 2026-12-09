@@ -49,6 +49,7 @@ from rosidl_generator_py_test_msgs.msg import Nested
 from rosidl_generator_py_test_msgs.msg import StringArrays
 from rosidl_generator_py_test_msgs.msg import Strings
 from rosidl_generator_py_test_msgs.msg import UnboundedSequences
+from rosidl_generator_py_test_msgs.msg import WChars
 from rosidl_generator_py_test_msgs.msg import WStrings
 
 from rosidl_parser.definition import AbstractSequence
@@ -73,6 +74,7 @@ MESSAGE_TYPES = [
     StringArrays,
     Strings,
     UnboundedSequences,
+    WChars,
     WStrings,
 ]
 
@@ -166,6 +168,9 @@ def _scalar_value(type_: Any, seed: int) -> Any:
         # Only reachable from a .idl file. 'char' in a .msg interface is mapped to
         # uint8 before it reaches the generator, but a real IDL char is a str.
         return chr(seed)
+    if type_.typename == 'wchar':
+        # Outside Latin-1, so that both bytes of the code unit are used.
+        return chr(0x4e00 + seed)
     if type_.typename in ('float', 'double'):
         # Exactly representable as float32, so float32 fields survive the round trip.
         return seed + 0.5
@@ -324,3 +329,27 @@ def test_every_slot_is_assigned(message_type: type) -> None:
     """Every declared slot is populated, including _check_fields."""
     converted = _round_trip(_populate(message_type()))
     assert _unset_slots(converted) == []
+
+
+@pytest.mark.parametrize('character', ['\x00', '\uffff'], ids=['min', 'max'])
+def test_round_trip_wchar_limits(character: str) -> None:
+    """The first and last 16 bit code units survive a round trip."""
+    original = WChars(
+        wchar_value=character, wchar_array=[character] * 3, wchar_sequence=[character])
+    assert _round_trip(original) == original
+
+
+@pytest.mark.parametrize('field, value', [
+    ('wchar_value', '\U0001f600'),
+    ('wchar_array', ['a', '\U0001f600', 'b']),
+    ('wchar_sequence', ['\U0001f600']),
+])
+def test_wchar_outside_16_bits(field: str, value: Any) -> None:
+    """A character that needs a surrogate pair is rejected instead of truncated."""
+    with pytest.raises(AssertionError):
+        setattr(WChars(check_fields=True), field, value)
+
+    unchecked = WChars(check_fields=False)
+    setattr(unchecked, field, value)
+    with pytest.raises(ValueError):
+        _round_trip(unchecked)

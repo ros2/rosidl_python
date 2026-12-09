@@ -10,6 +10,7 @@ rosidl_generate_interfaces(${PROJECT_NAME}_custom
   msg/BuiltinTypeSequencesIdl.idl
   msg/StringArrays.msg
   msg/Property.msg
+  msg/WChars.idl
   ADD_LINTER_TESTS
   SKIP_INSTALL
 )

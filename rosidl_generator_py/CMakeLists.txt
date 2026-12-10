@@ -70,6 +70,8 @@ if(BUILD_TESTING)
 
     ament_add_pytest_test(test_cli_extension test/test_cli_extension.py)
 
+    ament_add_pytest_test(test_wchar test/test_wchar.py)
+
     ament_add_pytest_test(test_property_py test/test_property.py
       APPEND_ENV "PYTHONPATH=${pythonpath}"
       APPEND_LIBRARY_DIRS "${_append_library_dirs}"

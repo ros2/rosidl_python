@@ -2,6 +2,25 @@
 Changelog for package rosidl_generator_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Support `wchar` fields (backport `#285 <https://github.com/ros2/rosidl_python/issues/285>`_) (`#287 <https://github.com/ros2/rosidl_python/issues/287>`_)
+  The conversion functions had no wchar case: a scalar hit assert(false) at
+  runtime, and arrays and sequences did not compile. Field checks also
+  asserted False for any wchar value.
+  A wchar is a str of length one. Characters that do not fit in 16 bits are
+  rejected.
+  The test interfaces of this branch are generated into a package named
+  rosidl_generator_py, which hides the generator's own module and prevents
+  a round trip test. The test checks the generated conversions instead.
+  (cherry picked from commit 84052827589e61f43809e075a21b41394c2db72d)
+* Skip redundant checks when assigning bytes to uint8[] fields (`#273 <https://github.com/ros2/rosidl_python/issues/273>`_) (`#280 <https://github.com/ros2/rosidl_python/issues/280>`_)
+  Every element of a bytes or bytearray is already an int in 0-255, so the per-element field checks can never fail. They just loop over the whole payload, which takes ~180 ms for a 6 MB PointCloud2 when ROS_PYTHON_CHECK_FIELDS=1. Convert it straight to array.array('B') instead. Behaviour is unchanged.
+  Fixes `#156 <https://github.com/ros2/rosidl_python/issues/156>`_.
+  (cherry picked from commit e883f5714bfce7af2b77c7d4982cb6ddd11d6a34)
+  Co-authored-by: Nishant-ZFYII <nishantpushparaju@gmail.com>
+* Contributors: Michael Carroll, mergify[bot]
+
 0.27.2 (2026-04-14)
 -------------------
 

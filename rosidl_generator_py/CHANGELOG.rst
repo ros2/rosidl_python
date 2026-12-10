@@ -2,6 +2,40 @@
 Changelog for package rosidl_generator_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Support wchar fields (`#285 <https://github.com/ros2/rosidl_python/issues/285>`_)
+  The conversion functions had no wchar case: a scalar hit assert(false) at
+  runtime, and arrays and sequences did not compile. Field checks also
+  asserted False for any wchar value.
+  A wchar is a str of length one. Characters that do not fit in 16 bits are
+  rejected.
+* Generate the test interfaces into their own Python package (`#282 <https://github.com/ros2/rosidl_python/issues/282>`_)
+  The test interfaces were generated with the project name, so they ended
+  up in a Python package called rosidl_generator_py that hid the real
+  rosidl_generator_py package while the tests ran.  Because of that,
+  test_convert_round_trip had to reimplement import_type_support()
+  instead of using __import_type_support_\_().
+  Generate the test interfaces from a CMake subdirectory with its own
+  project(), so that they end up in a package called
+  rosidl_generator_py_test_msgs.  This lets
+  test_convert_round_trip use __import_type_support_\_() the same way
+  rclpy does.
+  Co-authored-by: Claude Opus 5.5 <noreply@anthropic.com>
+* Skip redundant checks when assigning bytes to uint8[] fields (`#273 <https://github.com/ros2/rosidl_python/issues/273>`_)
+  Every element of a bytes or bytearray is already an int in 0-255, so the per-element field checks can never fail. They just loop over the whole payload, which takes ~180 ms for a 6 MB PointCloud2 when ROS_PYTHON_CHECK_FIELDS=1. Convert it straight to array.array('B') instead. Behaviour is unchanged.
+  Fixes `#156 <https://github.com/ros2/rosidl_python/issues/156>`_.
+* Fix linter coverage of bin/rosidl_generator_py (`#279 <https://github.com/ros2/rosidl_python/issues/279>`_)
+  Because this file doesn't have a `.py` extension, it needs to be
+  explicitly added to the linter command line arguments.
+  Also fix the linter violations so the tests pass.
+  Assisted-by: Gemini 4 Argon <gemini@google.com>
+* Stop using deprecated SourceFileLoader.load_module (`#278 <https://github.com/ros2/rosidl_python/issues/278>`_)
+  The SourceFileLoader.load_module function was deprecated in Python 3.6
+  and was removed in Python 3.15.
+  Assisted-by: Gemini 3.8 Flash <gemini@google.com>
+* Contributors: Chris Lalancette, Michael Carroll, Nishant-ZFYII, Scott K Logan
+
 0.28.1 (2026-11-03)
 -------------------
 * Remove custom ament_cppcheck usage. (`#274 <https://github.com/ros2/rosidl_python/issues/274>`_)

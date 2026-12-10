@@ -2,8 +2,8 @@
 Changelog for package rosidl_generator_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.28.2 (2026-12-09)
+-------------------
 * Support wchar fields (`#285 <https://github.com/ros2/rosidl_python/issues/285>`_)
   The conversion functions had no wchar case: a scalar hit assert(false) at
   runtime, and arrays and sequences did not compile. Field checks also

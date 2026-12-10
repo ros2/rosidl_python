@@ -83,6 +83,8 @@ if(BUILD_TESTING)
       PYTHON_EXECUTABLE "${BUILDTYPE_PYTHON_EXECUTABLE}"
     )
 
+    ament_add_pytest_test(test_wchar test/test_wchar.py)
+
     ament_add_pytest_test(test_property_py test/test_property.py
       PYTHON_EXECUTABLE "${BUILDTYPE_PYTHON_EXECUTABLE}"
       APPEND_ENV "PYTHONPATH=${pythonpath}"

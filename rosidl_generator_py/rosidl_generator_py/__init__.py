@@ -12,17 +12,23 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-import logging
-import traceback
+from typing import Any
+import warnings
 
 from .import_type_support_impl import import_type_support
 
-__all__ = ['import_type_support']
+__all__ = ['generate_py', 'import_type_support']
 
-try:
-    from .generate_py_impl import generate_py  # noqa: F401
-    __all__.append('generate_py')
-except ImportError:
-    logger = logging.getLogger('rosidl_generator_py')
-    logger.debug(
-        'Failed to import modules for generating Python structures:\n' + traceback.format_exc())
+
+def __getattr__(name: str) -> Any:
+    # Import the code generator lazily, so that importing this package at runtime does not
+    # load it.
+    if name == 'generate_py':
+        warnings.warn(
+            "Importing 'generate_py' from 'rosidl_generator_py' is deprecated. "
+            "Import it from 'rosidl_generator_py.generate_py_impl' instead.",
+            UserWarning, stacklevel=2
+        )
+        from .generate_py_impl import generate_py
+        return generate_py
+    raise AttributeError(f'module {__name__!r} has no attribute {name!r}')

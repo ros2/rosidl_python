@@ -19,25 +19,28 @@ import os
 import sys
 
 try:
-    from rosidl_generator_py import generate_py
+    from rosidl_generator_py.generate_py_impl import generate_py
 except ImportError:
     # modifying sys.path and importing the Python package with the same
     # name as this script does not work on Windows
     rosidl_generator_py_root = os.path.dirname(os.path.dirname(__file__))
+    rosidl_generator_py_package = os.path.join(
+        rosidl_generator_py_root, 'rosidl_generator_py')
     rosidl_generator_py_module = os.path.join(
-        rosidl_generator_py_root, 'rosidl_generator_py', '__init__.py')
+        rosidl_generator_py_package, '__init__.py')
     if not os.path.exists(rosidl_generator_py_module):
         raise
     import importlib.util
 
     spec = importlib.util.spec_from_file_location(
-        'rosidl_generator_py', rosidl_generator_py_module)
+        'rosidl_generator_py', rosidl_generator_py_module,
+        submodule_search_locations=[rosidl_generator_py_package])
     if spec is None or spec.loader is None:
         raise
     rosidl_generator_py = importlib.util.module_from_spec(spec)
     sys.modules['rosidl_generator_py'] = rosidl_generator_py
     spec.loader.exec_module(rosidl_generator_py)
-    generate_py = rosidl_generator_py.generate_py
+    from rosidl_generator_py.generate_py_impl import generate_py
 
 
 def main(argv=sys.argv[1:]):

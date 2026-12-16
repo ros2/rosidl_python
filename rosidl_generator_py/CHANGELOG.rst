@@ -2,8 +2,8 @@
 Changelog for package rosidl_generator_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
-Forthcoming
------------
+0.29.0 (2026-12-16)
+-------------------
 * Stop loading the code generator when importing interfaces (`#286 <https://github.com/ros2/rosidl_python/issues/286>`_)
 * Contributors: Chris Lalancette
 

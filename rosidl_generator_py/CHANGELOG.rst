@@ -2,6 +2,11 @@
 Changelog for package rosidl_generator_py
 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
 
+Forthcoming
+-----------
+* Stop loading the code generator when importing interfaces (`#286 <https://github.com/ros2/rosidl_python/issues/286>`_)
+* Contributors: Chris Lalancette
+
 0.28.2 (2026-12-09)
 -------------------
 * Support wchar fields (`#285 <https://github.com/ros2/rosidl_python/issues/285>`_)

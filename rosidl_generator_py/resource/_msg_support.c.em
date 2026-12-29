@@ -29,12 +29,16 @@ def primitive_msg_type_to_c(type_):
     return BASIC_IDL_TYPES_TO_C[type_.typename]
 
 
-# Check if this message has any uint8[] buffer fields
-has_buffer_fields = False
-for member in message.structure.members:
-    if isinstance(member.type, UnboundedSequence) and isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'uint8':
-        has_buffer_fields = True
-        break
+SIGNED_SUBWORD_LIMITS = {
+    'int8': ('INT8_MIN', 'INT8_MAX'),
+    'int16': ('INT16_MIN', 'INT16_MAX'),
+    'int32': ('INT32_MIN', 'INT32_MAX'),
+}
+UNSIGNED_SUBWORD_LIMITS = {
+    'uint8': 'UINT8_MAX',
+    'uint16': 'UINT16_MAX',
+    'uint32': 'UINT32_MAX',
+}
 
 
 include_parts = [package_name] + list(interface_path.parents[0].parts) + [
@@ -44,10 +48,7 @@ include_base = '/'.join(include_parts)
 header_files = [
     'Python.h',
     'stdbool.h',
-]
-if has_buffer_fields:
-    header_files.append('stdint.h')
-header_files += [
+    'stdint.h',
     'numpy/ndarrayobject.h',
     'rosidl_runtime_c/visibility_control.h',
     include_base + '__struct.h',
@@ -310,13 +311,21 @@ nested_type = '__'.join(type_.namespaced_name())
             if (get_ptr_func != NULL) {
               PyObject * ptr_result = PyObject_CallFunctionObjArgs(get_ptr_func, field, NULL);
               if (ptr_result != NULL) {
-                uintptr_t buffer_ptr = (uintptr_t)PyLong_AsUnsignedLongLong(ptr_result);
+                uint64_t raw_ptr = PyLong_AsUnsignedLongLong(ptr_result);
+                Py_DECREF(ptr_result);
+                if (raw_ptr == UINT64_MAX && PyErr_Occurred()) {
+                  Py_DECREF(get_ptr_func);
+                  Py_DECREF(rosidl_buffer_mod);
+                  Py_DECREF(backend_attr);
+                  Py_DECREF(field);
+                  return false;
+                }
+                uintptr_t buffer_ptr = (uintptr_t)raw_ptr;
                 ros_message->@(member.name).data = (uint8_t *)buffer_ptr;
                 ros_message->@(member.name).size = 0;
                 ros_message->@(member.name).capacity = 0;
                 ros_message->@(member.name).is_rosidl_buffer = true;
                 ros_message->@(member.name).owns_rosidl_buffer = false;
-                Py_DECREF(ptr_result);
               }
               Py_DECREF(get_ptr_func);
             }
@@ -492,25 +501,67 @@ nested_type = '__'.join(type_.namespaced_name())
           'int16',
           'int32',
       )]@
+@{
+min_limit, max_limit = SIGNED_SUBWORD_LIMITS[member.type.value_type.typename]
+}@
         assert(PyLong_Check(item));
-        @primitive_msg_type_to_c(member.type.value_type) tmp = (@(primitive_msg_type_to_c(member.type.value_type)))PyLong_AsLong(item);
+        int64_t val = PyLong_AsLongLong(item);
+        if (val == -1 && PyErr_Occurred()) {
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        if (val < @(min_limit) || val > @(max_limit)) {
+          PyErr_SetString(
+            PyExc_OverflowError,
+            "@(member.type.value_type.typename) in '@(member.name)' out of range");
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        @primitive_msg_type_to_c(member.type.value_type) tmp = (@(primitive_msg_type_to_c(member.type.value_type)))val;
 @[    elif isinstance(member.type.value_type, BasicType) and member.type.value_type.typename in (
           'uint8',
           'uint16',
           'uint32',
       )]@
+@{
+max_limit = UNSIGNED_SUBWORD_LIMITS[member.type.value_type.typename]
+}@
         assert(PyLong_Check(item));
-@[      if isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'uint32']@
-        @primitive_msg_type_to_c(member.type.value_type) tmp = PyLong_AsUnsignedLong(item);
-@[      else]@
-        @primitive_msg_type_to_c(member.type.value_type) tmp = (@(primitive_msg_type_to_c(member.type.value_type)))PyLong_AsUnsignedLong(item);
-@[      end if]
+        uint64_t val = PyLong_AsUnsignedLongLong(item);
+        if (val == UINT64_MAX && PyErr_Occurred()) {
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        if (val > @(max_limit)) {
+          PyErr_SetString(
+            PyExc_OverflowError,
+            "@(member.type.value_type.typename) in '@(member.name)' out of range");
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        @primitive_msg_type_to_c(member.type.value_type) tmp = (@(primitive_msg_type_to_c(member.type.value_type)))val;
 @[    elif isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'int64']@
         assert(PyLong_Check(item));
-        @primitive_msg_type_to_c(member.type.value_type) tmp = PyLong_AsLongLong(item);
+        int64_t val = PyLong_AsLongLong(item);
+        if (val == -1 && PyErr_Occurred()) {
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        @primitive_msg_type_to_c(member.type.value_type) tmp = val;
 @[    elif isinstance(member.type.value_type, BasicType) and member.type.value_type.typename == 'uint64']@
         assert(PyLong_Check(item));
-        @primitive_msg_type_to_c(member.type.value_type) tmp = PyLong_AsUnsignedLongLong(item);
+        uint64_t val = PyLong_AsUnsignedLongLong(item);
+        if (val == UINT64_MAX && PyErr_Occurred()) {
+          Py_DECREF(seq_field);
+          Py_DECREF(field);
+          return false;
+        }
+        @primitive_msg_type_to_c(member.type.value_type) tmp = val;
 @[    end if]@
 @[    if isinstance(member.type.value_type, BasicType)]@
         memcpy(&dest[i], &tmp, sizeof(@primitive_msg_type_to_c(member.type.value_type)));
@@ -590,25 +641,61 @@ nested_type = '__'.join(type_.namespaced_name())
         'int16',
         'int32',
     )]@
+@{
+min_limit, max_limit = SIGNED_SUBWORD_LIMITS[member.type.typename]
+}@
     assert(PyLong_Check(field));
-    ros_message->@(member.name) = (@(primitive_msg_type_to_c(member.type)))PyLong_AsLong(field);
+    int64_t val = PyLong_AsLongLong(field);
+    if (val == -1 && PyErr_Occurred()) {
+      Py_DECREF(field);
+      return false;
+    }
+    if (val < @(min_limit) || val > @(max_limit)) {
+      PyErr_SetString(
+        PyExc_OverflowError,
+        "@(member.type.typename) in '@(member.name)' out of range");
+      Py_DECREF(field);
+      return false;
+    }
+    ros_message->@(member.name) = (@(primitive_msg_type_to_c(member.type)))val;
 @[  elif isinstance(member.type, BasicType) and member.type.typename in (
         'uint8',
         'uint16',
         'uint32',
     )]@
+@{
+max_limit = UNSIGNED_SUBWORD_LIMITS[member.type.typename]
+}@
     assert(PyLong_Check(field));
-@[    if member.type.typename == 'uint32']@
-    ros_message->@(member.name) = PyLong_AsUnsignedLong(field);
-@[    else]@
-    ros_message->@(member.name) = (@(primitive_msg_type_to_c(member.type)))PyLong_AsUnsignedLong(field);
-@[    end if]@
+    uint64_t val = PyLong_AsUnsignedLongLong(field);
+    if (val == UINT64_MAX && PyErr_Occurred()) {
+      Py_DECREF(field);
+      return false;
+    }
+    if (val > @(max_limit)) {
+      PyErr_SetString(
+        PyExc_OverflowError,
+        "@(member.type.typename) in '@(member.name)' out of range");
+      Py_DECREF(field);
+      return false;
+    }
+    ros_message->@(member.name) = (@(primitive_msg_type_to_c(member.type)))val;
 @[  elif isinstance(member.type, BasicType) and member.type.typename == 'int64']@
     assert(PyLong_Check(field));
-    ros_message->@(member.name) = PyLong_AsLongLong(field);
+    int64_t val = PyLong_AsLongLong(field);
+    if (val == -1 && PyErr_Occurred()) {
+      Py_DECREF(field);
+      return false;
+    }
+    ros_message->@(member.name) = val;
 @[  elif isinstance(member.type, BasicType) and member.type.typename == 'uint64']@
     assert(PyLong_Check(field));
-    ros_message->@(member.name) = PyLong_AsUnsignedLongLong(field);
+    uint64_t val = PyLong_AsUnsignedLongLong(field);
+    if (val == UINT64_MAX && PyErr_Occurred()) {
+      Py_DECREF(field);
+      return false;
+    }
+    ros_message->@(member.name) = val;
 @[  else]@
     assert(false);
 @[  end if]@

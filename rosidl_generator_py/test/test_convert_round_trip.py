@@ -353,3 +353,143 @@ def test_wchar_outside_16_bits(field: str, value: Any) -> None:
     setattr(unchecked, field, value)
     with pytest.raises(ValueError):
         _round_trip(unchecked)
+
+
+@pytest.mark.parametrize('field, value', [
+    ('int8_value', -2**7),
+    ('int8_value', -1),
+    ('int8_value', 2**7 - 1),
+    ('int16_value', -2**15),
+    ('int16_value', -1),
+    ('int16_value', 2**15 - 1),
+    ('int32_value', -2**31),
+    ('int32_value', -1),
+    ('int32_value', 2**31 - 1),
+    ('int64_value', -2**63),
+    ('int64_value', -1),
+    ('int64_value', 2**63 - 1),
+    ('uint8_value', 0),
+    ('uint8_value', 2**8 - 1),
+    ('uint16_value', 0),
+    ('uint16_value', 2**16 - 1),
+    ('uint32_value', 0),
+    ('uint32_value', 2**32 - 1),
+    ('uint64_value', 0),
+    ('uint64_value', 2**64 - 1),
+])
+def test_round_trip_integer_limits(field: str, value: int) -> None:
+    """Valid boundary integers, including -1 and unsigned maxima, round trip."""
+    original = BasicTypes(check_fields=False)
+    setattr(original, field, value)
+    converted = _round_trip(original)
+    assert getattr(converted, field) == value
+
+
+@pytest.mark.parametrize('field, value', [
+    ('int8_value', -2**7 - 1),
+    ('int8_value', 2**7),
+    ('int8_value', 2**63),
+    ('int16_value', -2**15 - 1),
+    ('int16_value', 2**15),
+    ('int16_value', 2**63),
+    ('int32_value', -2**31 - 1),
+    ('int32_value', 2**31),
+    ('int32_value', -2**63 - 1),
+    ('int32_value', 2**63),
+    ('int64_value', -2**63 - 1),
+    ('int64_value', 2**63),
+    ('int64_value', 2**100),
+    ('uint8_value', -1),
+    ('uint8_value', 2**8),
+    ('uint8_value', 2**64),
+    ('uint16_value', -1),
+    ('uint16_value', 2**16),
+    ('uint16_value', 2**64),
+    ('uint32_value', -1),
+    ('uint32_value', 2**32),
+    ('uint32_value', 2**64),
+    ('uint64_value', -1),
+    ('uint64_value', -2**63),
+    ('uint64_value', 2**64),
+])
+def test_integer_scalar_overflow(field: str, value: int) -> None:
+    """Out-of-range scalar integers raise OverflowError without storing -1 or leaking."""
+    unchecked = BasicTypes(check_fields=False)
+    setattr(unchecked, field, value)
+
+    def pointer(name: str) -> int:
+        return _PyCapsule_GetPointer(_capsule(BasicTypes, name), None)
+
+    create = ctypes.PYFUNCTYPE(ctypes.c_void_p)(pointer('create_ros_message'))
+    destroy = ctypes.PYFUNCTYPE(None, ctypes.c_void_p)(pointer('destroy_ros_message'))
+    convert_from_py = ctypes.PYFUNCTYPE(
+        ctypes.c_bool, ctypes.py_object, ctypes.c_void_p)(pointer('convert_from_py'))
+    convert_to_py = ctypes.PYFUNCTYPE(
+        ctypes.py_object, ctypes.c_void_p)(pointer('convert_to_py'))
+
+    ros_message = create()
+    assert ros_message
+    try:
+        with pytest.raises(OverflowError):
+            convert_from_py(unchecked, ros_message)
+        # The failed conversion must not have written -1 into the target C field
+        # and must not leave a pending exception that would break later calls.
+        after = convert_to_py(ros_message)
+        assert getattr(after, field) == 0
+    finally:
+        destroy(ros_message)
+
+    # Verify a subsequent valid conversion succeeds with no lingering error state.
+    valid = BasicTypes(check_fields=False)
+    valid.int64_value = -1
+    assert _round_trip(valid).int64_value == -1
+
+
+@pytest.mark.parametrize('field, values', [
+    ('int8_values', [-2**7, -1, 0, 2**7 - 1]),
+    ('int16_values', [-2**15, -1, 0, 2**15 - 1]),
+    ('int32_values', [-2**31, -1, 0, 2**31 - 1]),
+    ('int64_values', [-2**63, -1, 0, 2**63 - 1]),
+    ('uint8_values', [0, 2**8 - 1]),
+    ('uint16_values', [0, 2**16 - 1]),
+    ('uint32_values', [0, 2**32 - 1]),
+    ('uint64_values', [0, 2**64 - 1]),
+])
+def test_round_trip_integer_sequence_list_limits(field: str, values: List[int]) -> None:
+    """Non-buffer Python lists exercise PyLong_As* in the sequence loop for boundary ints."""
+    unchecked = UnboundedSequences(check_fields=False)
+    # Assign a plain list directly to the private slot to bypass array.array buffer path.
+    setattr(unchecked, '_' + field, values)
+    converted = _round_trip(unchecked)
+    assert list(getattr(converted, field)) == values
+
+
+@pytest.mark.parametrize('field, values', [
+    ('int8_values', [0, -2**7 - 1]),
+    ('int8_values', [0, 2**7]),
+    ('int16_values', [0, -2**15 - 1]),
+    ('int16_values', [0, 2**15]),
+    ('int32_values', [0, -2**31 - 1]),
+    ('int32_values', [0, 2**31]),
+    ('int64_values', [0, -2**63 - 1]),
+    ('int64_values', [0, 2**63]),
+    ('uint8_values', [0, -1]),
+    ('uint8_values', [0, 2**8]),
+    ('uint16_values', [0, -1]),
+    ('uint16_values', [0, 2**16]),
+    ('uint32_values', [0, -1]),
+    ('uint32_values', [0, 2**32]),
+    ('uint64_values', [0, -1]),
+    ('uint64_values', [0, 2**64]),
+])
+def test_integer_sequence_overflow(field: str, values: List[int]) -> None:
+    """Out-of-range integers in non-buffer sequences raise OverflowError cleanly."""
+    unchecked = UnboundedSequences(check_fields=False)
+    setattr(unchecked, '_' + field, values)
+    with pytest.raises(OverflowError):
+        _round_trip(unchecked)
+
+    # Ensure no pending exception leaks into subsequent conversions.
+    valid = UnboundedSequences(check_fields=False)
+    valid.int64_values = [-1, 0, 2**63 - 1]
+    assert list(_round_trip(valid).int64_values) == [-1, 0, 2**63 - 1]
